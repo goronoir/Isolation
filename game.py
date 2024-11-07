@@ -24,7 +24,6 @@ class Game:
                         2: (size - 1, size - 1)}  # Player 1 starts at (0, 0), Player 2 at the opposite corner.
 
         self.current_player = 1
-        self.blocked_cells = set()
         self.has_moved = False  # Tracks if the current player has moved but not yet blocked
 
         # Initialization of the board with starting positions of the players
@@ -177,6 +176,5 @@ class Game:
         """
         if 0 <= x < self.size and 0 <= y < self.size and self.board[x][y] == 0:
             self.board[x][y] = -1  # Mark as blocked
-            self.blocked_cells.add((x, y))
             return True
         return False
