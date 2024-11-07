@@ -28,6 +28,7 @@ options:
   --player2 {human,random,minimax}
                         Strategy for player2 (default: random)
   --no-ui               GUI is not displayed. Use for running multiple games in a row between AIs.
+```
 
 ## Implementing a new strategy
 
