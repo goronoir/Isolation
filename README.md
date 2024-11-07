@@ -16,7 +16,7 @@ Play a human vs. human game, play against an AI, or create your own AI strategy 
 ```
 $ python main.py -h
 
-usage: main.py [-h] [--size SIZE] [--player1 {human,random,minimax}] [--player2 {human,random,minimax}] [--use-ui] 
+usage: main.py [-h] [--size SIZE] [--player1 {human,random,minimax}] [--player2 {human,random,minimax}] [--no-ui] 
 
 Runs a game of Isolation.
 
@@ -27,8 +27,7 @@ options:
                         Strategy for player1 (default: human)
   --player2 {human,random,minimax}
                         Strategy for player2 (default: random)
-  --use-ui               GUI is displayed. Use if there is a human!
-```
+  --no-ui               GUI is not displayed. Use for running multiple games in a row between AIs.
 
 ## Implementing a new strategy
 

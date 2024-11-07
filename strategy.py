@@ -37,6 +37,7 @@ class RandomStrategy(Strategy):
             tuple: (x1, y1, x2, y2) coordinates of the chosen move (x1,y1) + block (x2, y2).
         """
         # TODO: Implement the Random strategy
+        return None
 
 
 class MinimaxStrategy(Strategy):
@@ -45,6 +46,7 @@ class MinimaxStrategy(Strategy):
 
     def choose_move(self):
         # TODO: Implement the Minimax strategy
+        return None
 
 
 # Add new strategies to this dictionary
