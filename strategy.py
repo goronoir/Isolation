@@ -1,57 +1,55 @@
 # strategy.py
 import random
-from game import Game
+from logic import *
 
+# TODO: When you add a new strategy, add it to the dictionary at the end of this file
 
 class Strategy:
-    def __init__(self, game: Game, player_id: int):
+    def __init__(self, board, player_id):
         """
         Initialize the strategy with a reference to the game instance and player ID.
 
         Args:
-            game (Game): An instance of the Game class.
+            board (2D list): The game board
             player_id (int): The ID of the player using this strategy (1 or 2).
         """
-        self.game = game
+        self.board = board
         self.player_id = player_id
 
     def choose_move(self):
         """
-        Choose a move based on the strategy.
+        Choose a move and a blocking action based on the strategy.
 
         Returns:
-            tuple: (x, y) coordinates of the chosen move.
+            tuple: (x1, y1, x2, y2) coordinates of the chosen move (x1,y1) + block (x2, y2).
         """
         raise NotImplementedError("This method should be overridden in subclasses.")
-
-    def choose_block(self):
-        """
-        Choose a position to block based on the strategy.
-
-        Returns:
-            tuple: (x, y) coordinates of the chosen block position.
-        """
-        raise NotImplementedError("This method should be overridden in subclasses.")
-
 
 class RandomStrategy(Strategy):
+    def __init__(self, board, player_id):
+        super().__init__(board, player_id)
+
     def choose_move(self):
         """
-        Randomly selects a legal move for the player.
+        Choose a random move and block from the legal moves.
 
         Returns:
-            tuple: (x, y) coordinates of the chosen move.
+            tuple: (x1, y1, x2, y2) coordinates of the chosen move (x1,y1) + block (x2, y2).
         """
-        legal_moves = self.game.get_legal_moves(self.player_id)
-        return random.choice(legal_moves) if legal_moves else None
+        # TODO: Implement the Random strategy
 
-    def choose_block(self):
-        """
-        Randomly selects an unoccupied position on the board to block.
 
-        Returns:
-            tuple: (x, y) coordinates of the chosen block position.
-        """
-        empty_cells = [(x, y) for x in range(self.game.size) for y in range(self.game.size)
-                       if self.game.board[x][y] == 0]
-        return random.choice(empty_cells) if empty_cells else None
+class MinimaxStrategy(Strategy):
+    def __init__(self, board, player_id, max_depth=4):
+        super().__init__(board, player_id)
+
+    def choose_move(self):
+        # TODO: Implement the Minimax strategy
+
+
+# Add new strategies to this dictionary
+STRATEGIES = {
+    "human": None,
+    "random": RandomStrategy,
+    "minimax": MinimaxStrategy
+}

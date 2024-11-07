@@ -1,75 +1,181 @@
 # game.py
+import copy
+from ui import GameUI
+from strategy import STRATEGIES
+from logic import *
+
 class Game:
-    def __init__(self, size=7):
-        """Initialize the game board and players."""
+    def __init__(self, size=7, player1_type="human", player2_type="random", use_UI = True, UI_root = None):
+        """
+        Initialization of a new game.
+
+        Args:
+            size (int): The size of the board (default 7x7)
+            player1_type (str): The type of player 1: 'human', 'random' or 'minimax' (add other strategies if needed)
+            player2_type (str): The type of player 2: 'human', 'random' or 'minimax' (add other strategies if needed)
+            use_UI (bool): Whether to use the UI or not
+            UI_root (tk.Tk): The root window for the UI
+        """
         self.size = size  # The size of the board (default 7x7)
         self.board = [[0 for _ in range(size)] for _ in range(size)]  # 0 means empty
+
+        # This variable stores the positions of the players on the board, in order to avoid to call logic.get_player_position too often
         self.players = {1: (0, 0),
-                        2: (size - 1, size - 1)}  # Player 1 starts at (0, 0), Player 2 at the opposite corner
+                        2: (size - 1, size - 1)}  # Player 1 starts at (0, 0), Player 2 at the opposite corner.
+
         self.current_player = 1
         self.blocked_cells = set()
         self.has_moved = False  # Tracks if the current player has moved but not yet blocked
 
-        # Initialize the starting positions of the players
+        # Initialization of the board with starting positions of the players
         self.board[0][0] = 1
         self.board[size - 1][size - 1] = 2
 
-    def is_legal_move(self, player, x, y):
-        """Check if a move to position (x, y) is legal."""
-        if 0 <= x < self.size and 0 <= y < self.size and self.board[x][y] == 0:
-            return True
-        return False
+        # Initialize player strategies
+        self.player1 = self.initialize_player(player1_type, player_id=1)
+        self.player2 = self.initialize_player(player2_type, player_id=2)
 
-    def get_legal_moves(self, player):
-        """Return a list of legal moves for the current player."""
-        x, y = self.players[player]
-        moves = []
-        # Check all 8 possible moves (up, down, left, right, and diagonals)
-        for dx, dy in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]:
-            new_x, new_y = x + dx, y + dy
-            if self.is_legal_move(player, new_x, new_y):
-                moves.append((new_x, new_y))
-        return moves
+        self.use_UI = use_UI
+        if self.use_UI:
+            self.UI = GameUI(UI_root, self.size)
+            self.UI.create_ui_board(self.on_click)
+            self.UI.update_board(self.board)
+        else:
+            self.UI = None
 
-    def move(self, player, x, y):
-        """Move the player to a new position and make the old one available."""
-        if (x, y) in self.get_legal_moves(player):
+    def start_game(self):
+        """
+        Start the game and let AI Player 1 make the first move if not human.
+        """
+        self.execute_turn()
+
+    def on_click(self, x, y):
+        """
+        Handle a click event for the current player's move and blocking action.
+
+        Args:
+            x (int): The x-coordinate of the clicked cell
+            y (int): The y-coordinate of the clicked cell
+        """
+        if (self.current_player == 1 and self.player1 is None) or (self.current_player == 2 and self.player2 is None):
+            self.human_turn(x, y)
+
+    def initialize_player(self, player_type, player_id):
+        """
+        Initialize the player strategy based on type.
+
+        Args:
+            player_type (str): The strategy of the player. The options should be keys in the STRATEGIES dictionary.
+            player_id (int): The ID of the player (1 or 2)
+        """
+        if player_type in STRATEGIES:
+            strategy_constructor = STRATEGIES[player_type]
+            return strategy_constructor(self.board, player_id) if strategy_constructor else None
+        else:
+            raise ValueError(f"Invalid player type: {player_type}")
+
+
+    def human_turn(self, x, y):
+        """
+        Execute a human turn with move and blocking action.
+
+        Args:
+            x (int): The x-coordinate of the clicked cell
+            y (int): The y-coordinate of the clicked cell
+        """
+        if not self.has_moved:
+            # First click: Move current player
+            if self.move_player(self.current_player, x, y):
+                self.UI.update_board(self.board)
+        else:
+            # Second click: Block a position
+            if self.block_position(x, y):
+                self.UI.update_board(self.board)
+                if len(get_legal_movements(self.board, self.current_player)) == 0: # Check if no legal moves left
+                    self.UI.display_winner(3 - self.current_player)  # The other player wins
+                else:
+                    # Switch to the next player and execute turn if AI
+                    self.current_player = 3 - self.current_player
+                    self.has_moved = False
+                    self.execute_turn()
+
+    def execute_turn(self):
+        """
+        Execute a turn based on the current player's type (AI or Human).
+        """
+        # Check if the current player is controlled by AI
+        current_strategy = self.player1 if self.current_player == 1 else self.player2
+        if current_strategy is not None:  # Current player is AI
+            self.ai_turn(current_strategy)
+
+    def ai_turn(self, strategy):
+        """
+        Execute AI turn for the given strategy.
+
+        Args:
+            strategy (Strategy): The strategy object for the current player
+        """
+        strategy.board = copy.deepcopy(self.board)  # Copy the current board state. This is important to avoid modifying the original board when exploring future moves.
+        full_move = strategy.choose_move()
+        position_move = (full_move[0], full_move[1])
+        block = (full_move[2], full_move[3])
+
+        if position_move:
+            self.move_player(self.current_player, *position_move)
+            self.UI.update_board(self.board)
+
+        if block:
+            self.block_position(*block)
+            self.UI.update_board(self.board)
+
+        # Check for game over after AI's move
+        if len(get_legal_movements(self.board, self.current_player)) == 0: # If no legal moves left
+            self.UI.display_winner(3 - self.current_player)  # The other player wins
+        else:
+            # Switch to the next player and execute the next turn
+            self.current_player = 3 - self.current_player
+            self.has_moved = False
+            self.execute_turn()
+
+
+    def move_player(self, player, x, y):
+        """
+        Move the player to a new position and make the old one available.
+
+        Args:
+            player (int): The ID of the player to move
+            x (int): The x-coordinate of the new position
+            y (int): The y-coordinate of the new position
+
+        Returns:
+            bool: True if the move was successful, False otherwise
+        """
+        if (x, y) in get_legal_movements(self.board, player):
             # Get the player's current position
             old_x, old_y = self.players[player]
 
             # Move player to the new position
             self.players[player] = (x, y)
-            self.board[x][y] = player  # Mark new position with the player's number
+            self.board[x][y] = player
 
             # Free up the old position
             self.board[old_x][old_y] = 0
 
-            # Indicate that the player has moved but still needs to block
+            # Indicate that the player has moved but still needs to block a position
             self.has_moved = True
             return True
         return False
 
     def block_position(self, x, y):
-        """Block a specific position on the board."""
+        """
+        Block a specific position on the board.
+
+        Args:
+            x (int): The x-coordinate of the position to block
+            y (int): The y-coordinate of the position to block
+        """
         if 0 <= x < self.size and 0 <= y < self.size and self.board[x][y] == 0:
             self.board[x][y] = -1  # Mark as blocked
             self.blocked_cells.add((x, y))
-
-            # After blocking, switch to the other player
-            self.current_player = 2 if self.current_player == 1 else 1
-            self.has_moved = False
             return True
         return False
-
-    def check_game_over(self):
-        """Check if the current player has any valid moves left."""
-        return len(self.get_legal_moves(self.current_player)) == 0
-
-    def get_winner(self):
-        """Return the winner (the player who did not get trapped)."""
-        return 2 if self.current_player == 1 else 1
-
-    def print_board(self):
-        """Print the board state for debugging purposes."""
-        for row in self.board:
-            print(" ".join(str(cell) if cell != 0 else '.' for cell in row))
