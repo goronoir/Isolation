@@ -114,10 +114,6 @@ class Game:
         Args:
             strategy (Strategy): The strategy object for the current player
         """
-        # Check for game over before AI's move
-        if len(get_legal_movements(self.board, self.current_player)) == 0: # If no legal moves left
-            self.UI.display_winner(3 - self.current_player)  # The other player wins
-            return # End the game
 
         strategy.board = copy.deepcopy(self.board)  # Copy the current board state. This is important to avoid modifying the original board when exploring future moves.
         full_move = strategy.choose_move()
@@ -131,6 +127,11 @@ class Game:
         if block:
             self.block_position(*block)
             self.UI.update_board(self.board)
+
+        # Check for game over at the end of AI's move
+        if len(get_legal_movements(self.board, 3 - self.current_player)) == 0: # If no legal moves left
+            self.UI.display_winner(self.current_player)  # The other player wins
+            return # End the game
 
         # Switch to the next player and execute the next turn
         self.current_player = 3 - self.current_player
