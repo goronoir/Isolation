@@ -1,6 +1,7 @@
 import argparse
 from game import Game
 import tkinter as tk
+import time
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Play Isolation Game with configurable players and board size.")
@@ -12,8 +13,18 @@ if __name__ == "__main__":
     parser.add_argument("--no_UI", action="store_false", help="Disable the UI")
     args = parser.parse_args()
 
-    root = tk.Tk()
-    root.title("Isolation Game")
-    game = Game(size=args.size, player1_type=args.player1, player2_type=args.player2, use_UI=args.no_UI, UI_root=root)
-    game.start_game()
-    root.mainloop()
+    if args.no_UI==False:
+        # If no UI, we don't need to create a root window
+        game = Game(size=args.size, player1_type=args.player1, player2_type=args.player2, use_UI=args.no_UI,
+                    UI_root=None)
+        result = game.start_game()
+
+    else:
+        # Create a root window for the UI
+        root = tk.Tk()
+        root.title("Isolation Game")
+        game = Game(size=args.size, player1_type=args.player1, player2_type=args.player2, use_UI=args.no_UI, UI_root=root)
+        result = game.start_game()
+        root.mainloop()
+    print(f"Player {result} wins!")
+
