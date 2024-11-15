@@ -1,5 +1,4 @@
 # game.py
-import copy
 from ui import GameUI
 from strategy import STRATEGIES
 import time
@@ -47,8 +46,35 @@ class Game:
         """
         Start the game and let AI Player 1 make the first move if not human.
         """
-        self.execute_turn()
-        return self.current_player
+        winner = None
+
+        # The game loop runs until a winner is determined
+        while winner is None:
+            # Update the UI if it's enabled
+            if self.use_UI:
+                self.UI.root.update_idletasks()
+                self.UI.root.update()
+
+            # Check if the current player is AI and execute their turn
+            if (self.current_player == 1 and self.player1 is not None) or (
+                    self.current_player == 2 and self.player2 is not None):
+                self.execute_turn()
+            else:
+                # If it's a human's turn, rely on `on_click` to proceed
+                pass
+
+            # Check if the game is over (no legal moves for the opponent)
+            if len(get_legal_movements(self.board, 3 - self.current_player)) == 0:
+                winner = self.current_player
+                if self.UI is not None:
+                    self.UI.display_winner(self.current_player)
+                    self.UI.root.update()
+                    self.UI.update_board(self.board)
+                    time.sleep(5)
+                    self.UI.root.quit()
+                    self.UI.root.destroy()
+
+        return winner
 
     def on_click(self, x, y):
         """
@@ -94,14 +120,7 @@ class Game:
             if self.block_position(x, y):
                 self.UI.update_board(self.board)
                 if len(get_legal_movements(self.board, 3 - self.current_player)) == 0: # Check if no legal moves left for the other player
-                    if self.UI is not None:
-                        print("Winner: ", self.current_player)
-                        self.UI.display_winner(self.current_player)  # The player wins
-                        self.UI.update_board(self.board)
-                        time.sleep(5)
-                        self.UI.root.quit()
-                        self.UI.root.destroy()
-                    return self.current_player
+                    return self.current_player # End the game
                 else:
                     # Switch to the next player and execute turn if AI
                     self.current_player = 3 - self.current_player
@@ -141,18 +160,12 @@ class Game:
 
         # Check for game over at the end of AI's move
         if len(get_legal_movements(self.board, 3 - self.current_player)) == 0: # If no legal moves left
-            print("Winner: ", self.current_player)
-            if self.UI is not None:
-                self.UI.display_winner(self.current_player)  # The other player wins
-                self.UI.update_board(self.board)
-                time.sleep(5)
-                self.UI.root.quit()
             return self.current_player # End the game
-
-        # Switch to the next player and execute the next turn
-        self.current_player = 3 - self.current_player
-        self.has_moved = False
-        self.execute_turn()
+        else:
+            # Switch to the next player and execute the next turn
+            self.current_player = 3 - self.current_player
+            self.has_moved = False
+            self.execute_turn()
 
 
     def move_player(self, player, x, y):
