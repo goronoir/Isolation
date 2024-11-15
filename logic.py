@@ -1,4 +1,5 @@
 # logic.py
+import copy
 
 def is_legal_move(board, x, y):
     """
@@ -81,7 +82,7 @@ def get_legal_full_moves(board, player_id):
     legal_full_moves = []
     old_x, old_y = get_player_position(board, player_id)
     for move in get_legal_movements(board, player_id):
-        new_board = board
+        new_board = copy.deepcopy(board)
         new_board[move[0]][move[1]] = player_id
         new_board[old_x][old_y] = 0
         for block in get_legal_blocks(new_board):
