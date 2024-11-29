@@ -51,27 +51,32 @@ class MinimaxStrategy(Strategy):
         """
         Fonction d'évaluation simple : différence entre les mouvements légaux des joueurs.
         """
-        opponent_id = 2 - player_id
+        opponent_id = 3 - player_id
         player_moves = len(get_legal_movements(board, player_id))
         opponent_moves = len(get_legal_movements(board, opponent_id))
-        return player_moves - opponent_moves
+        print("utility :" , player_moves - opponent_moves , "playermove :" , player_moves, "opponentmove : ", opponent_moves)
+        # print("legalfullmoves" , get_legal_full_moves(board, player_id))
+        # print("legal movements", get_legal_movements(board, self.player_id))
+        print("player position : ", get_player_position(board, player_id))
+
+        return player_moves - opponent_moves*2
 
     def max_value(self, board, depth):
         """
         Fonction Max : cherche à maximiser l'évaluation.
         """
         if depth == 0 or len(get_legal_movements(board, self.player_id)) == 0:
-            #print(" MAX case :", get_player_position(board, self.player_id), self.utility(board, self.player_id))
             return self.utility(board, self.player_id), None
 
-        value = float('-inf')
-        best_move = None
+        value = -1000000000
+        #best_move = None
         for move in get_legal_full_moves(board, self.player_id):
             # Simuler le mouvement
-            new_board = board
+            new_board = copy.deepcopy(board)
+            oldx, oldy = get_player_position(board, self.player_id)
+            new_board[oldx][oldy] = 0
             new_board[move[0]][move[1]] = self.player_id
             new_board[move[2]][move[3]] = -1  # Bloquer la case
-            #print(new_board[0][0])
 
             # Appeler min_value
             v, _ = self.min_value(new_board, depth - 1)
@@ -87,14 +92,15 @@ class MinimaxStrategy(Strategy):
         """
         opponent_id = 3 - self.player_id
         if depth == 0 or len(get_legal_movements(board, opponent_id)) == 0:
-            #print(" MIN case :", get_player_position(board, self.player_id), self.utility(board, self.player_id))
             return self.utility(board, self.player_id), None
 
-        value = float('inf')
-        best_move = None
+        value = 1000000000
+        #best_move = None
         for move in get_legal_full_moves(board, opponent_id):
             # Simuler le mouvement
             new_board = copy.deepcopy(board)
+            oldx, oldy = get_player_position(board, opponent_id)
+            new_board[oldx][oldy] = 0
             new_board[move[0]][move[1]] = opponent_id
             new_board[move[2]][move[3]] = -1  # Bloquer la case
 
