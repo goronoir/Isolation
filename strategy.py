@@ -36,17 +36,83 @@ class RandomStrategy(Strategy):
         Returns:
             tuple: (x1, y1, x2, y2) coordinates of the chosen move (x1,y1) + block (x2, y2).
         """
-        # TODO: Implement the Random strategy
-        return None
+        legal_full_moves = get_legal_full_moves(self.board, self.player_id)
+        
+        full_move = random.choice(legal_full_moves)
+        return full_move
 
 
 class MinimaxStrategy(Strategy):
-    def __init__(self, board, player_id, max_depth=4):
+    def __init__(self, board, player_id, max_depth=2):
         super().__init__(board, player_id)
+        self.max_depth = max_depth
+
+    def utility(self, board, player_id):
+        """
+        Fonction d'évaluation simple : différence entre les mouvements légaux des joueurs.
+        """
+        opponent_id = 2 - player_id
+        player_moves = len(get_legal_movements(board, player_id))
+        opponent_moves = len(get_legal_movements(board, opponent_id))
+        return player_moves - opponent_moves
+
+    def max_value(self, board, depth):
+        """
+        Fonction Max : cherche à maximiser l'évaluation.
+        """
+        if depth == 0 or len(get_legal_movements(board, self.player_id)) == 0:
+            #print(" MAX case :", get_player_position(board, self.player_id), self.utility(board, self.player_id))
+            return self.utility(board, self.player_id), None
+
+        value = float('-inf')
+        best_move = None
+        for move in get_legal_full_moves(board, self.player_id):
+            # Simuler le mouvement
+            new_board = board
+            new_board[move[0]][move[1]] = self.player_id
+            new_board[move[2]][move[3]] = -1  # Bloquer la case
+            #print(new_board[0][0])
+
+            # Appeler min_value
+            v, _ = self.min_value(new_board, depth - 1)
+            if v > value:
+                value = v
+                best_move = move
+
+        return value, best_move
+
+    def min_value(self, board, depth):
+        """
+        Fonction Min : cherche à minimiser l'évaluation.
+        """
+        opponent_id = 3 - self.player_id
+        if depth == 0 or len(get_legal_movements(board, opponent_id)) == 0:
+            #print(" MIN case :", get_player_position(board, self.player_id), self.utility(board, self.player_id))
+            return self.utility(board, self.player_id), None
+
+        value = float('inf')
+        best_move = None
+        for move in get_legal_full_moves(board, opponent_id):
+            # Simuler le mouvement
+            new_board = copy.deepcopy(board)
+            new_board[move[0]][move[1]] = opponent_id
+            new_board[move[2]][move[3]] = -1  # Bloquer la case
+
+            # Appeler max_value
+            v, _ = self.max_value(new_board, depth - 1)
+            if v < value:
+                value = v
+                best_move = move
+
+        return value, best_move
 
     def choose_move(self):
-        # TODO: Implement the Minimax strategy
-        return None
+        """
+        Choisir le meilleur mouvement en appelant max_value.
+        """
+        _, best_move = self.max_value(self.board, self.max_depth)
+        return best_move
+
 
 
 # Add new strategies to this dictionary
@@ -55,3 +121,4 @@ STRATEGIES = {
     "random": RandomStrategy,
     "minimax": MinimaxStrategy
 }
+
