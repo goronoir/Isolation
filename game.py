@@ -3,9 +3,10 @@ from ui import GameUI
 from strategy import STRATEGIES
 import time
 from logic import *
+import random
 
 class Game:
-    def __init__(self, size=7, player1_type="human", player2_type="random", use_UI = True, UI_root = None):
+    def __init__(self, size=7, player1_type="human", player2_type="random", use_UI = True, UI_root = None, random_start = False):
         """
         Initialization of a new game.
 
@@ -19,16 +20,31 @@ class Game:
         self.size = size  # The size of the board (default 7x7)
         self.board = [[0 for _ in range(size)] for _ in range(size)]  # 0 means empty
 
-        # This variable stores the positions of the players on the board, in order to avoid to call logic.get_player_position too often
-        self.players = {1: (0, 0),
-                        2: (size - 1, size - 1)}  # Player 1 starts at (0, 0), Player 2 at the opposite corner.
 
         self.current_player = 1
         self.has_moved = False  # Tracks if the current player has moved but not yet blocked
 
+
         # Initialization of the board with starting positions of the players
-        self.board[0][0] = 1
-        self.board[size - 1][size - 1] = 2
+        if random_start:
+        # TODO: Ensure fairness by checking the amount of available moves for each player
+            # Initialization of the board with random positions of the players
+            self.board[random.randint(0, size - 1)][random.randint(0, size - 1)] = 1
+            # Ensuring that the second player is not placed in the same position as the first player
+            while True:
+                x = random.randint(0, size - 1)
+                y = random.randint(0, size - 1)
+                if self.board[x][y] == 0:
+                    self.board[x][y] = 2
+                    break
+        else:
+            self.board[0][0] = 1
+            self.board[size - 1][size - 1] = 2
+
+
+        # This variable stores the positions of the players on the board, in order to avoid to call logic.get_player_position too often
+        self.players = {1: get_player_position(self.board, 1),
+                        2: get_player_position(self.board, 2)}  # Player 1 starts at (0, 0), Player 2 at the opposite corner.
 
         # Initialize player strategies
         self.player1 = self.initialize_player(player1_type, player_id=1)
@@ -73,7 +89,6 @@ class Game:
                     time.sleep(5)
                     self.UI.root.quit()
                     self.UI.root.destroy()
-
         return winner
 
     def on_click(self, x, y):
