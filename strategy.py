@@ -58,8 +58,10 @@ class MinimaxStrategy(Strategy):
         # print("legalfullmoves" , get_legal_full_moves(board, player_id))
         # print("legal movements", get_legal_movements(board, self.player_id))
         print("player position : ", get_player_position(board, player_id))
+        if len(get_legal_movements(board, opponent_id)) == 0:
+            return 10000
 
-        return player_moves - opponent_moves*2
+        return player_moves*2 - opponent_moves*3
 
     def max_value(self, board, depth):
         """
@@ -73,6 +75,7 @@ class MinimaxStrategy(Strategy):
         for move in get_legal_full_moves(board, self.player_id):
             # Simuler le mouvement
             new_board = copy.deepcopy(board)
+
             oldx, oldy = get_player_position(board, self.player_id)
             new_board[oldx][oldy] = 0
             new_board[move[0]][move[1]] = self.player_id
