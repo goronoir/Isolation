@@ -43,7 +43,7 @@ class RandomStrategy(Strategy):
 
 
 class MinimaxStrategy(Strategy):
-    def __init__(self, board, player_id, max_depth=2):
+    def __init__(self, board, player_id, max_depth=1):
         super().__init__(board, player_id)
         self.max_depth = max_depth
 
@@ -54,16 +54,18 @@ class MinimaxStrategy(Strategy):
         opponent_id = 3 - player_id
         player_moves = len(get_legal_movements(board, player_id))
         opponent_moves = len(get_legal_movements(board, opponent_id))
-        print("utility :" , player_moves - opponent_moves , "playermove :" , player_moves, "opponentmove : ", opponent_moves)
+        # print("utility :" , player_moves - opponent_moves , "playermove :" , player_moves, "opponentmove : ", opponent_moves)
+        # print("player position : ", get_player_position(board, player_id))
         # print("legalfullmoves" , get_legal_full_moves(board, player_id))
         # print("legal movements", get_legal_movements(board, self.player_id))
-        print("player position : ", get_player_position(board, player_id))
+        
         if len(get_legal_movements(board, opponent_id)) == 0:
             return 10000
 
+        #  donne 2/3 de l'importance à réduire les mouvements de l'adversaire et 1/3 à maximiser son nombre de mouvements
         return player_moves*2 - opponent_moves*3
 
-    def max_value(self, board, depth):
+    def max_value(self, board, depth, alpha, beta):
         """
         Fonction Max : cherche à maximiser l'évaluation.
         """
@@ -82,14 +84,16 @@ class MinimaxStrategy(Strategy):
             new_board[move[2]][move[3]] = -1  # Bloquer la case
 
             # Appeler min_value
-            v, _ = self.min_value(new_board, depth - 1)
+            v, _ = self.min_value(new_board, depth - 1, alpha, beta)
             if v > value:
                 value = v
                 best_move = move
-
+                alpha = max(alpha, value)
+            if value >= beta:
+                return value, best_move
         return value, best_move
 
-    def min_value(self, board, depth):
+    def min_value(self, board, depth, alpha, beta):
         """
         Fonction Min : cherche à minimiser l'évaluation.
         """
@@ -108,18 +112,20 @@ class MinimaxStrategy(Strategy):
             new_board[move[2]][move[3]] = -1  # Bloquer la case
 
             # Appeler max_value
-            v, _ = self.max_value(new_board, depth - 1)
+            v, _ = self.max_value(new_board, depth - 1, alpha, beta)
             if v < value:
                 value = v
                 best_move = move
-
+                alpha = min(beta, value)
+            if value <= alpha:
+                return value, move
         return value, best_move
 
     def choose_move(self):
         """
         Choisir le meilleur mouvement en appelant max_value.
         """
-        _, best_move = self.max_value(self.board, self.max_depth)
+        _, best_move = self.max_value(self.board, self.max_depth, -999999999, 999999999)
         return best_move
 
 
