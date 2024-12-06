@@ -43,7 +43,7 @@ class RandomStrategy(Strategy):
 
 
 class MinimaxStrategy(Strategy):
-    def __init__(self, board, player_id, max_depth=1):
+    def __init__(self, board, player_id, max_depth=2):
         super().__init__(board, player_id)
         self.max_depth = max_depth
 
@@ -54,21 +54,33 @@ class MinimaxStrategy(Strategy):
         opponent_id = 3 - player_id
         player_moves = len(get_legal_movements(board, player_id))
         opponent_moves = len(get_legal_movements(board, opponent_id))
+
+        player_x, player_y = get_player_position(board, player_id)
+        opponent_x, opponent_y = get_player_position(board, opponent_id)
+
+        
+        center_x, center_y = len(board) / 2, len(board) / 2
+        player_distance_to_center = abs(center_x - player_x) + abs(center_y - player_y)
+        opponent_distance_to_center = abs(center_x - opponent_x) + abs(center_y - opponent_y)
+
+        
         # print("utility :" , player_moves - opponent_moves , "playermove :" , player_moves, "opponentmove : ", opponent_moves)
         # print("player position : ", get_player_position(board, player_id))
         # print("legalfullmoves" , get_legal_full_moves(board, player_id))
         # print("legal movements", get_legal_movements(board, self.player_id))
         
-        if len(get_legal_movements(board, opponent_id)) == 0:
+        if opponent_moves == 0:
             return 10000
 
         #  donne 2/3 de l'importance à réduire les mouvements de l'adversaire et 1/3 à maximiser son nombre de mouvements
-        return player_moves*2 - opponent_moves*3
+        utility_value = (player_moves * 2 - opponent_moves * 3 
+                     - player_distance_to_center + opponent_distance_to_center)
+        
+        return utility_value
+                    
 
     def max_value(self, board, depth, alpha, beta):
-        """
-        Fonction Max : cherche à maximiser l'évaluation.
-        """
+
         if depth == 0 or len(get_legal_movements(board, self.player_id)) == 0:
             return self.utility(board, self.player_id), None
 
@@ -94,9 +106,7 @@ class MinimaxStrategy(Strategy):
         return value, best_move
 
     def min_value(self, board, depth, alpha, beta):
-        """
-        Fonction Min : cherche à minimiser l'évaluation.
-        """
+
         opponent_id = 3 - self.player_id
         if depth == 0 or len(get_legal_movements(board, opponent_id)) == 0:
             return self.utility(board, self.player_id), None
