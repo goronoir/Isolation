@@ -85,6 +85,22 @@ class MinimaxStrategy(Strategy):
             5 * block_advantage  # Maximiser le blocage de l'adversaire
         )
         return utility_value
+    
+    def is_opponent_in_corner(self, opponent_x, opponent_y):
+        """Vérifie si l'adversaire est dans un coin."""
+        board_size = len(self.board)
+        corners = [(0, 0), (0, board_size - 1), (board_size - 1, 0), (board_size - 1, board_size - 1)]
+        return (opponent_x, opponent_y) in corners
+
+    def get_diagonal_move(self, opponent_x, opponent_y):
+        """Retourne le mouvement diagonal si possible."""
+        moves = {
+            (0, 0): (1, 1),
+            (0, len(self.board) - 1): (1, len(self.board) - 2),
+            (len(self.board) - 1, 0): (len(self.board) - 2, 1),
+            (len(self.board) - 1, len(self.board) - 1): (len(self.board) - 2, len(self.board) - 2),
+        }
+        return moves.get((opponent_x, opponent_y))
 
 
 
@@ -142,9 +158,19 @@ class MinimaxStrategy(Strategy):
         return value, best_move
 
     def choose_move(self):
-        """
-        Choisir le meilleur mouvement en appelant max_value.
-        """
+        """Choisir le meilleur mouvement en utilisant Minimax ou une optimisation pour les coins."""
+        opponent_id = 3 - self.player_id
+        opponent_x, opponent_y = get_player_position(self.board, opponent_id)
+
+        if self.is_opponent_in_corner(opponent_x, opponent_y):
+            diag_move = self.get_diagonal_move(opponent_x, opponent_y)
+            if diag_move:
+                x2, y2 = diag_move
+                if self.board[x2][y2] == 0:
+                    player_x, player_y = get_player_position(self.board, self.player_id)
+                    return player_x, player_y, x2, y2
+
+        # si adversaire dans coin alors minmax
         _, best_move = self.max_value(self.board, self.max_depth, -999999999, 999999999)
         return best_move
 
