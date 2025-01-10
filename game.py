@@ -163,6 +163,12 @@ class Game:
         position_move = (full_move[0], full_move[1])
         block = (full_move[2], full_move[3])
 
+        legal_full_moves = get_legal_full_moves(self.board, self.current_player)
+        print(f"Player {self.current_player} has {len(legal_full_moves)} legal full moves.")
+        
+        # print the currennt depth of the minmax tree
+        print(f"Current depth of the minmax tree: {strategy.max_depth}")
+        
         if position_move:
             self.move_player(self.current_player, *position_move)
             if self.UI is not None:

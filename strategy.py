@@ -44,9 +44,11 @@ class RandomStrategy(Strategy):
 
 
 class MinimaxStrategy(Strategy):
-    def __init__(self, board, player_id, max_depth=1):
+    def __init__(self, board, player_id, initial_depth=3):
         super().__init__(board, player_id)
-        self.max_depth = max_depth
+        self.initial_depth = initial_depth
+        self.max_depth = initial_depth
+        self.max_moves = 8 * (len(self.board) ** 2)    
 
 
     def utility(self, board, player_id):
@@ -54,7 +56,6 @@ class MinimaxStrategy(Strategy):
         player_moves = len(get_legal_movements(board, player_id))
         opponent_moves = len(get_legal_movements(board, opponent_id))
 
-        # Distance au centre pour maintenir des positions stratégiques
         center_x, center_y = len(board) / 2, len(board) / 2
         player_x, player_y = get_player_position(board, player_id)
         opponent_x, opponent_y = get_player_position(board, opponent_id)
@@ -62,38 +63,32 @@ class MinimaxStrategy(Strategy):
         player_distance_to_center = abs(center_x - player_x) + abs(center_y - player_y)
         opponent_distance_to_center = abs(center_x - opponent_x) + abs(center_y - opponent_y)
 
-        # Blocage stratégique (cases autour du joueur adverse bloquées)
         block_opponent_score = 0
         for dx, dy in [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]:
             adj_x, adj_y = opponent_x + dx, opponent_y + dy
             if 0 <= adj_x < len(board) and 0 <= adj_y < len(board) and board[adj_x][adj_y] == -1:
                 block_opponent_score += 1
 
-        # Bonus si l'adversaire est piégé
         if opponent_moves == 0:
-            return 10000
+            return 10000000
 
-        # Pondération dynamique des facteurs
         moves_diff = player_moves - opponent_moves
         positional_advantage = opponent_distance_to_center - player_distance_to_center
         block_advantage = block_opponent_score
 
-        # Combinaison des scores avec des poids ajustables
         utility_value = (
-            3 * moves_diff +  # Maximiser la différence de mouvements
-            2 * positional_advantage +  # Réduire la distance adverse au centre
-            5 * block_advantage  # Maximiser le blocage de l'adversaire
+            3 * moves_diff +  
+            2 * positional_advantage +  
+            5 * block_advantage  
         )
         return utility_value
     
     def is_opponent_in_corner(self, opponent_x, opponent_y):
-        """Vérifie si l'adversaire est dans un coin."""
         board_size = len(self.board)
         corners = [(0, 0), (0, board_size - 1), (board_size - 1, 0), (board_size - 1, board_size - 1)]
         return (opponent_x, opponent_y) in corners
 
     def get_diagonal_move(self, opponent_x, opponent_y):
-        """Retourne le mouvement diagonal si possible."""
         moves = {
             (0, 0): (1, 1),
             (0, len(self.board) - 1): (1, len(self.board) - 2),
@@ -113,15 +108,12 @@ class MinimaxStrategy(Strategy):
         value = -1000000000
         #best_move = None
         for move in get_legal_full_moves(board, self.player_id):
-            # Simuler le mouvement
             new_board = copy.deepcopy(board)
 
             oldx, oldy = get_player_position(board, self.player_id)
             new_board[oldx][oldy] = 0
             new_board[move[0]][move[1]] = self.player_id
-            new_board[move[2]][move[3]] = -1  # Bloquer la case
-
-            # Appeler min_value
+            new_board[move[2]][move[3]] = -1  
             v, _ = self.min_value(new_board, depth - 1, alpha, beta)
             if v > value:
                 value = v
@@ -138,16 +130,13 @@ class MinimaxStrategy(Strategy):
             return self.utility(board, self.player_id), None
 
         value = 1000000000
-        #best_move = None
         for move in get_legal_full_moves(board, opponent_id):
-            # Simuler le mouvement
             new_board = copy.deepcopy(board)
             oldx, oldy = get_player_position(board, opponent_id)
             new_board[oldx][oldy] = 0
             new_board[move[0]][move[1]] = opponent_id
-            new_board[move[2]][move[3]] = -1  # Bloquer la case
+            new_board[move[2]][move[3]] = -1 
 
-            # Appeler max_value
             v, _ = self.max_value(new_board, depth - 1, alpha, beta)
             if v < value:
                 value = v
@@ -158,9 +147,10 @@ class MinimaxStrategy(Strategy):
         return value, best_move
 
     def choose_move(self):
-        """Choisir le meilleur mouvement en utilisant Minimax ou une optimisation pour les coins."""
+        #si adversaire dans coin on pose juste le block dans la diagonale
         opponent_id = 3 - self.player_id
         opponent_x, opponent_y = get_player_position(self.board, opponent_id)
+
 
         if self.is_opponent_in_corner(opponent_x, opponent_y):
             diag_move = self.get_diagonal_move(opponent_x, opponent_y)
@@ -169,8 +159,18 @@ class MinimaxStrategy(Strategy):
                 if self.board[x2][y2] == 0:
                     player_x, player_y = get_player_position(self.board, self.player_id)
                     return player_x, player_y, x2, y2
+        
+        num_moves = len(get_legal_full_moves(self.board, self.player_id))
+        depth_increase = self.max_moves // (3 ** (self.max_depth - self.initial_depth + 1))
 
-        # si adversaire dans coin alors minmax
+        while num_moves < depth_increase and self.max_depth < self.initial_depth + 5:
+            self.max_depth += 1
+            depth_increase //= 3
+
+        while num_moves >= 3 * depth_increase and self.max_depth > self.initial_depth:
+            self.max_depth -= 1
+
+        # si adversaire dans pas dans un coin alors minmax
         _, best_move = self.max_value(self.board, self.max_depth, -999999999, 999999999)
         return best_move
 
