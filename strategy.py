@@ -48,7 +48,7 @@ class MinimaxStrategy(Strategy):
         super().__init__(board, player_id)
         self.initial_depth = initial_depth
         self.max_depth = initial_depth
-        self.max_moves = 8 * (len(self.board) ** 2)    
+        self.max_moves = 8 * (len(self.board) ** 2) - 2   
 
 
     def utility(self, board, player_id):
@@ -96,8 +96,6 @@ class MinimaxStrategy(Strategy):
             (len(self.board) - 1, len(self.board) - 1): (len(self.board) - 2, len(self.board) - 2),
         }
         return moves.get((opponent_x, opponent_y))
-
-
 
 
     def max_value(self, board, depth, alpha, beta):
@@ -191,94 +189,8 @@ class MonteCarlo(Strategy):
         self.simulations = simulations
         self.time_limit = time_limit
 
-    def simulate_game(self, board, current_player):
-
-        simulated_board = copy.deepcopy(board)
-        current = current_player
-
-        while True:
-            legal_moves = get_legal_movements(simulated_board, current)
-
-            if not legal_moves:
-                return 3 - current  # L'autre joueur gagne si aucun mouvement possible
-
-            move = random.choice(legal_moves)
-            old_x, old_y = get_player_position(simulated_board, current)
-
-            # Appliquer le mouvement
-            simulated_board[old_x][old_y] = 0
-            simulated_board[move[0]][move[1]] = current
-
-            # Bloquer une case aléatoire
-            legal_blocks = get_legal_blocks(simulated_board)
-            if legal_blocks:
-                block = random.choice(legal_blocks)
-                simulated_board[block[0]][block[1]] = -1
-
-            # Passer au joueur suivant
-            current = 3 - current
-
-    def utility(self, board, move, player_id):
-        new_board = copy.deepcopy(board)
-        old_x, old_y = get_player_position(new_board, player_id)
-        # Appliquer le mouvement
-        new_board[old_x][old_y] = 0
-        new_board[move[0]][move[1]] = player_id
-        new_board[move[2]][move[3]] = -1
-
-        # Calculer les mouvements légaux restants
-        player_moves = len(get_legal_movements(new_board, player_id))
-        opponent_moves = len(get_legal_movements(new_board, 3 - player_id))
-
-        # Maximiser ses mouvements et minimiser ceux de l'adversaire
-        return player_moves - opponent_moves
-
-    def choose_move(self):
-
-        legal_full_moves = get_legal_full_moves(self.board, self.player_id)
-
-        if not legal_full_moves:
-            return None  # Aucun mouvement possible
-
-        # Trier les mouvements par score heuristique initial
-        sorted_moves = sorted(legal_full_moves, 
-                              key=lambda move: self.utility(self.board, move, self.player_id), 
-                              reverse=True)
-
-        move_scores = {move: 0 for move in sorted_moves}
-        move_counts = {move: 0 for move in sorted_moves}
-        start_time = time.time()
-
-        while time.time() - start_time < self.time_limit:
-            for move in sorted_moves:
-                if time.time() - start_time >= self.time_limit:
-                    break
-
-                # Créer une copie du plateau et appliquer le mouvement simulé
-                simulated_board = copy.deepcopy(self.board)
-                old_x, old_y = get_player_position(simulated_board, self.player_id)
-
-                simulated_board[old_x][old_y] = 0
-                simulated_board[move[0]][move[1]] = self.player_id
-                simulated_board[move[2]][move[3]] = -1
-
-                # Simuler une partie complète
-                winner = self.simulate_game(simulated_board, 3 - self.player_id)
-
-                move_counts[move] += 1
-                if winner == self.player_id:
-                    move_scores[move] += 1
-
-        # Calculer les scores moyens pour chaque mouvement
-        average_scores = {move: (move_scores[move] / move_counts[move]) if move_counts[move] > 0 else 0
-                          for move in sorted_moves}
-
-        # Choisir le mouvement avec le score moyen le plus élevé
-        best_move = max(average_scores, key=average_scores.get)
-        return best_move
 
 
-# Add new strategies to this dictionary
 STRATEGIES = {
     "human": None,
     "random": RandomStrategy,
